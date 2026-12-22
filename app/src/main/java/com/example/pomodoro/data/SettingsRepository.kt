@@ -33,6 +33,9 @@ data class TimerSnapshot(
 class SettingsRepository(private val context: Context) {
 
     companion object {
+        /** Waras-discordRPC ブリッジの既定ポート。 */
+        const val DEFAULT_DISCORD_BRIDGE_PORT = "13520"
+
         val NOTIFICATION_ENABLED  = booleanPreferencesKey("notification_enabled")
         val SOUND_ENABLED         = booleanPreferencesKey("sound_enabled")
         val VIBRATION_ENABLED     = booleanPreferencesKey("vibration_enabled")
@@ -84,7 +87,10 @@ class SettingsRepository(private val context: Context) {
     val customAccentColor:   Flow<String>  = context.dataStore.data.map { it[CUSTOM_ACCENT_COLOR]   ?: "#E53935" }
     val discordRpcEnabled:   Flow<Boolean> = context.dataStore.data.map { it[DISCORD_RPC_ENABLED]   ?: false }
     val discordBridgeHost:   Flow<String>  = context.dataStore.data.map { it[DISCORD_BRIDGE_HOST]   ?: "" }
-    val discordBridgePort:   Flow<String>  = context.dataStore.data.map { it[DISCORD_BRIDGE_PORT]   ?: "" }
+    // 未保存かつ HTTPS の場合はリバースプロキシ(443)想定の空ポートを維持する
+    val discordBridgePort:   Flow<String>  = context.dataStore.data.map {
+        it[DISCORD_BRIDGE_PORT] ?: if (it[DISCORD_BRIDGE_HTTPS] == true) "" else DEFAULT_DISCORD_BRIDGE_PORT
+    }
     val discordBridgeHttps:  Flow<Boolean> = context.dataStore.data.map { it[DISCORD_BRIDGE_HTTPS]  ?: false }
     val discordBridgeToken:  Flow<String>  = context.dataStore.data.map { it[DISCORD_BRIDGE_TOKEN]  ?: "" }
     val autoStartBreak:      Flow<Boolean> = context.dataStore.data.map { it[AUTO_START_BREAK]      ?: false }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -157,13 +158,19 @@ class TimerViewModel(app: Application) : AndroidViewModel(app) {
     val discordBridgePort  = settings.discordBridgePort
     val discordBridgeHttps = settings.discordBridgeHttps
     val discordBridgeToken = settings.discordBridgeToken
+    val rpcSendStatus      = DiscordRpcReporter.lastSendStatus
 
     // ───── サイクル自動開始 ─────
 
     val autoStartBreak = settings.autoStartBreak
     val autoStartWork  = settings.autoStartWork
 
-    fun setDiscordRpcEnabled(v: Boolean)  = viewModelScope.launch { settings.setDiscordRpcEnabled(v) }
+    fun setDiscordRpcEnabled(v: Boolean)  = viewModelScope.launch {
+        val wasEnabled = settings.discordRpcEnabled.first()
+        settings.setDiscordRpcEnabled(v)
+        // 実行中に OFF にすると PC 側の有効期限まで表示が残るため、ここで消す
+        if (wasEnabled && !v) DiscordRpcReporter.notifyClear(settings, onDisabled = true)
+    }
     fun setDiscordBridgeHost(v: String)   = viewModelScope.launch { settings.setDiscordBridgeHost(v) }
     fun setDiscordBridgePort(v: String)   = viewModelScope.launch { settings.setDiscordBridgePort(v) }
     fun setDiscordBridgeHttps(v: Boolean) = viewModelScope.launch { settings.setDiscordBridgeHttps(v) }

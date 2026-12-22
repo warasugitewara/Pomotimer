@@ -175,7 +175,8 @@ class TimerService : LifecycleService() {
     override fun onBind(intent: Intent): IBinder? { super.onBind(intent); return null }
 
     override fun onDestroy() {
-        stopAlarm()
+        // ここで presence を送ると stopAll の clear を追い越し、停止後も表示が残る
+        releaseAlarm()
         super.onDestroy()
     }
 
@@ -231,11 +232,13 @@ class TimerService : LifecycleService() {
     private fun resetTimer() {
         timerJob?.cancel()
         cancelFinishAlarm()
-        stopAlarm()
+        releaseAlarm()
         buildInterruptedWorkLogOrNull()?.let { log -> lifecycleScope.launch { db.workLogDao().insert(log) } }
         _uiState.update { s -> s.copy(remainingSeconds = s.totalSeconds, isRunning = false) }
         persistState()
-        reportRpc(force = true)
+        // 未開始状態に戻るため、一時停止表示ではなく表示自体を消す
+        DiscordRpcReporter.notifyClear(settings)
+        lifecycleScope.launch { PomotimerWidget().updateAll(this@TimerService) }
         notifManager.notify(NOTIF_ID_TIMER, buildTimerNotification())
     }
 
@@ -306,7 +309,7 @@ class TimerService : LifecycleService() {
     private fun stopAll() {
         timerJob?.cancel()
         cancelFinishAlarm()
-        stopAlarm()
+        releaseAlarm()
         val interruptedLog = buildInterruptedWorkLogOrNull()
         DiscordRpcReporter.notifyClear(settings)
         _uiState.value = TimerState()
@@ -321,11 +324,16 @@ class TimerService : LifecycleService() {
     }
 
     private fun stopAlarm() {
+        releaseAlarm()
+        reportRpc(force = true)
+    }
+
+    /** アラームの停止のみ行う（Discord へは通知しない）。停止・リセット・サービス破棄用。 */
+    private fun releaseAlarm() {
         try { alarmPlayer?.let { if (it.isPlaying) it.stop(); it.release() } } catch (_: Exception) {}
         alarmPlayer = null
         _uiState.update { it.copy(isAlarmPlaying = false) }
         notifManager.cancel(NOTIF_ID_ALERT)
-        reportRpc(force = true)
     }
 
     // ────────────── Timer finished ──────────────
