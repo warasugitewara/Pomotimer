@@ -1,35 +1,23 @@
 # プロジェクト参照情報 — Pomotimer
 
 ## 概要
-Android ポモドーロタイマーアプリ。Jetpack Compose + Material3。
+Android ポモドーロタイマーアプリ。単一モジュール、Jetpack Compose + Material 3 Expressive。
+バージョンの正は `gradle/libs.versions.toml` と `app/build.gradle.kts`（ここには書き写さない）。
 
-## 技術スタック
-| カテゴリ | 内容 |
-|---|---|
-| UI | Jetpack Compose + Material3 |
-| アーキテクチャ | MVVM (ViewModel + StateFlow) |
-| バックグラウンド | LifecycleService (フォアグラウンドサービス) |
-| DB | Room 2.8.4 / DataStore Preferences 1.2.1 |
-| ビルド | Gradle 9.4.1 + AGP 8.13.2 + Kotlin 2.2.0 |
-| SDK | min 24 (Android 7.0) / target 36 (Android 16) |
+## 変えてはいけないもの（既存ユーザーの更新に影響する）
+- `applicationId`、パッケージ `com.example.pomodoro` と、マニフェストに載るクラス名（変えると設置済みウィジェットが消える）
+- DataStore のキー文字列、Room の表定義（変えるなら版を上げて移行を書き、`app/schemas` と `ExistingInstallTest` を更新する）
+- 通知チャンネル ID、FileProvider の authority
 
-## 現在のバージョン
-- versionCode: 4 / versionName: 1.3.1 / 最新リリース: v1.3.1
-
-## 主要ファイル
-```
-service/TimerService.kt     # タイマー・通知・音・振動
-ui/SettingsScreen.kt        # 設定画面（クレジットあり）
-ui/TimerScreen.kt           # タイマー画面
-ui/WorkLogScreen.kt         # 作業ログ画面
-data/SettingsRepository.kt  # DataStore ラッパー
-```
+## 決めごと
+- 時間の計算は `domain/TimerEngine` の純粋関数に置き、時刻は引数で渡す
+- DataStore への書き込みは `write` を通す（メインスレッドで `edit` すると停止処理と固まることがある）
+- 動きは `MaterialTheme.motionScheme` から取り、毎フレーム変わる値は描画フェーズで読む
+- クラス名から生成されるクラスを足したら `app/proguard-rules.pro` を確認し、`assemblePreview` で動かす
 
 ## よく使うコマンド
 ```bash
-./gradlew assembleRelease  # APK: app/build/outputs/apk/release/
-gh release create vX.X.X <apk> --title "..." --notes "..."
+./gradlew testDebugUnitTest   # テスト
+./gradlew assemblePreview     # 実機確認用（別アプリとして入る）
+./gradlew assembleRelease     # リリース（署名は local.properties）
 ```
-
-## リポジトリ
-https://github.com/warasugitewara/Pomotimer

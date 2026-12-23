@@ -8,9 +8,9 @@
 
 <p align="center">
   <a href="https://github.com/warasugitewara/Pomotimer/releases"><img src="https://img.shields.io/badge/Release-v1.8.2-E53935" alt="Release"/></a>
-  <img src="https://img.shields.io/badge/Kotlin-2.2.0-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin"/>
-  <img src="https://img.shields.io/badge/Jetpack%20Compose-BOM%202026.03-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose"/>
-  <img src="https://img.shields.io/badge/minSdk-24-3DDC84?logo=android&logoColor=white" alt="minSdk 24"/>
+  <img src="https://img.shields.io/badge/Kotlin-2.5.0-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin"/>
+  <img src="https://img.shields.io/badge/Jetpack%20Compose-BOM%202026.12-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose"/>
+  <img src="https://img.shields.io/badge/minSdk-26-3DDC84?logo=android&logoColor=white" alt="minSdk 26"/>
   <img src="https://img.shields.io/badge/targetSdk-36-3DDC84?logo=android&logoColor=white" alt="targetSdk 36"/>
 </p>
 
@@ -77,7 +77,7 @@
 - 日付ナビゲーション（← 前の日 | 日付 | 次の日 →）で過去のログを遡れる
 - ログの個別削除・日単位削除・全削除（確認ダイアログ付き）
 - 累計ポモドーロ数・総作業時間・連続記録日数のサマリー表示
-- 日別ポモドーロ数の棒グラフ（7 日 / 30 日切り替え、[Vico](https://github.com/patrykandpatrick/vico) 製・テーマカラーに追従）
+- 日別ポモドーロ数の棒グラフ（7 日 / 30 日・日別 / 曜日別を切り替え、棒をタップすると値を表示。Compose で描画しテーマカラーに追従）
 - タスク別の累計ポモドーロ数・作業時間ランキング（比例バー付き）
 
 ### 🔄 アプリ内アップデート
@@ -115,19 +115,19 @@
 
 | カテゴリ | 使用技術 |
 |----------|----------|
-| 言語 | Kotlin 2.2.0（K2 コンパイラ） + Kotlin Coroutines / Flow |
-| UI | Jetpack Compose（BOM 2026.03.01）+ Material 3 + Material Icons Extended |
+| 言語 | Kotlin 2.5.0 + Kotlin Coroutines / Flow |
+| UI | Jetpack Compose（BOM 2026.12.00）+ Material 3 Expressive（1.5.0）+ Material Symbols |
 | アーキテクチャ | MVVM + 単方向データフロー（ViewModel + `StateFlow` + `collectAsStateWithLifecycle`） |
 | バックグラウンド | `LifecycleService` によるフォアグラウンドサービス（`specialUse` タイプ、タイマー状態は DataStore に永続化しプロセス再生成時に復元） |
-| データベース | Room 2.8.4（KSP 2.2.0-2.0.2 によるコンパイル時コード生成） |
-| 設定・状態の永続化 | DataStore Preferences 1.2.1 |
-| 画面遷移 | Navigation Compose 2.9.7 |
-| グラフ | Vico 3.2.2 (compose + compose-m3) |
-| ホーム画面ウィジェット | Jetpack Glance 1.1.1 |
-| エッジツーエッジ表示 | Activity Compose 1.13.0（`enableEdgeToEdge`） |
+| データベース | Room 2.8.5（KSP 2.3.16 によるコンパイル時コード生成） |
+| 設定・状態の永続化 | DataStore Preferences 1.3.0 |
+| 画面遷移 | Navigation 3（1.2.2） |
+| グラフ | Compose の Canvas で自前描画 |
+| ホーム画面ウィジェット | Jetpack Glance 1.2.0 |
+| エッジツーエッジ表示 | Activity Compose 1.13.1（`enableEdgeToEdge`） |
 | フォント | JetBrains Mono (OFL) |
-| ビルドツール | Gradle 9.4.1 + AGP 8.13.2 + Version Catalog |
-| 最小 SDK | Android 7.0 (API 24) |
+| ビルドツール | Gradle 9.9.4 + AGP 9.5.3 + Version Catalog（リリースは R8 で最適化） |
+| 最小 SDK | Android 8.0 (API 26) |
 | ターゲット SDK | Android 16 (API 36) |
 
 ---
@@ -168,14 +168,20 @@ cd Pomotimer
 # デバッグ APK をビルド
 ./gradlew assembleDebug
 
+# 実機確認用 APK をビルド（リリースと同じ最適化のまま、別アプリ「Pomotimer β」として入る。署名設定は不要）
+./gradlew assemblePreview
+
+# テスト
+./gradlew testDebugUnitTest
+
 # リリース APK をビルド（署名設定は local.properties で指定）
 ./gradlew assembleRelease
 ```
 
 必要環境:
 
-- Android SDK Platform 36（Android 16）
-- JDK 17 以上（Gradle 9.4.1 / AGP 8.13.2 の要件）
+- Android SDK Platform 37.2（Android 17）
+- JDK 21 以上（JVM 21 向けにコンパイルするため）
 
 ※ 私は開発に GraalVM 25 を使用しているのでそちらが一番安定するかもしれません
 
@@ -185,33 +191,21 @@ cd Pomotimer
 
 ```
 app/src/main/java/com/example/pomodoro/
-├── data/
-│   ├── AppDatabase.kt        # Room データベース
-│   ├── WorkLog.kt            # 作業ログエンティティ
-│   ├── WorkLogDao.kt         # DAO（日付別クエリ・削除）
-│   └── SettingsRepository.kt # DataStore ラッパー（設定・タスク名プリセット・タイマー状態スナップショット）
-├── model/
-│   └── TimerState.kt         # タイマー状態データクラス
-├── service/
-│   └── TimerService.kt       # フォアグラウンドサービス（タイマー・通知・音声・振動・状態の永続化/復元）
+├── domain/       # Android に依存しない計算（タイマーの状態遷移・作業ログの集計）
+├── model/        # タイマー状態
+├── data/         # Room（作業ログ）・DataStore（設定・タイマーのスナップショット）
+├── service/      # フォアグラウンドサービスと、通知・アラーム・音と振動
+├── discord/      # Waras-discordRPC ブリッジへの送信
+├── update/       # 更新の確認と APK のインストール
 ├── ui/
-│   ├── theme/
-│   │   ├── AppTheme.kt       # 10 テーマ定義 + PomotimerTheme
-│   │   └── Type.kt           # JetBrains Mono タイポグラフィ
-│   ├── PomotimerApp.kt       # NavHost + BottomNavigation + アップデートダイアログ
-│   ├── TimerScreen.kt        # タイマー画面
-│   ├── WorkLogScreen.kt      # 作業ログ画面（サマリー + グラフ）
-│   ├── StatsChart.kt         # Vico 製の日別ポモドーロ棒グラフ
-│   ├── SettingsScreen.kt     # 設定画面
-│   └── widget/
-│       ├── PomotimerWidget.kt         # Jetpack Glance ホーム画面ウィジェット
-│       └── PomotimerWidgetReceiver.kt
-├── util/
-│   ├── UpdateChecker.kt      # GitHub Releases から最新版・APK URL を取得
-│   ├── ApkInstaller.kt       # APK ダウンロード + インストール起動
-│   └── DiscordRpcReporter.kt # Waras-discordRPC ブリッジへの presence 送信
-├── viewmodel/
-│   └── TimerViewModel.kt     # ViewModel（サービス委譲 + DataStore + 統計）
+│   ├── navigation/  # 下部バーと画面遷移（Navigation 3）
+│   ├── timer/       # タイマー画面
+│   ├── worklog/     # 作業ログ画面（グラフは自前の描画）
+│   ├── settings/    # 設定画面
+│   ├── theme/       # 配色・文字・テーマ切り替えの演出
+│   ├── components/  # 共通部品（転がる数字）
+│   └── widget/      # ホーム画面ウィジェット（Glance）
+├── AppContainer.kt  # アプリ全体で共有するもの
 └── MainActivity.kt
 ```
 
