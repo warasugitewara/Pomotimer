@@ -23,8 +23,8 @@ android {
         applicationId = "com.warasugi.pomotimer"
         minSdk = 24
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.8.1"
+        versionCode = 17
+        versionName = "1.8.2"
     }
 
     signingConfigs {
