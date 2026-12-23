@@ -2,6 +2,8 @@ package com.example.pomodoro.ui.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,9 +26,12 @@ import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import com.example.pomodoro.data.SettingsRepository
+import com.example.pomodoro.appContainer
+import com.example.pomodoro.domain.TimerEngine
+import com.example.pomodoro.domain.formatClock
 import com.example.pomodoro.model.TimerState
 import com.example.pomodoro.service.TimerService
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 
 /**
  * ホーム画面ウィジェット。TimerService.uiState を直接読み、状態変化時は
@@ -42,22 +47,32 @@ class PomotimerWidget : GlanceAppWidget() {
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val live = TimerService.uiState.value
         // プロセス死亡直後はサービスが未起動で uiState が既定値のままのため、
-        // DataStore に保存されたスナップショットから復元して「25:00」誤表示を防ぐ
-        val state = if (live != TimerState()) live else restoreStateFromSnapshot(context)
+        // 保存されたスナップショットを使って「25:00」誤表示を防ぐ
+        val saved = savedState(context)
+        // Glance は数十秒間セッションを使い回し、その間 provideGlance を呼び直さない。
+        // 中で監視しないと、開始直後の一時停止などが反映されない
+        val updates = TimerService.uiState.distinctUntilChangedBy(::widgetKey)
+        val current = TimerService.uiState.value
         provideContent {
+            val live by updates.collectAsState(current)
             GlanceTheme {
-                WidgetContent(state)
+                WidgetContent(if (TimerService.isRestored) live else saved)
             }
         }
     }
 
-    private suspend fun restoreStateFromSnapshot(context: Context): TimerState {
-        val snap = SettingsRepository(context).readTimerSnapshot() ?: return TimerState()
-        if (!snap.state.isRunning) return snap.state
-        val remaining = ((snap.endAtMillis - System.currentTimeMillis()) / 1000).coerceAtLeast(0L)
-        return snap.state.copy(isRunning = false, remainingSeconds = remaining)
+    /** 毎秒描き直すと重いため、実行中は残り時間が1分減るごとにだけ更新する。 */
+    private fun widgetKey(s: TimerState): Any =
+        listOf(s.mode, s.isRunning, s.isAlarmPlaying, if (s.isRunning) (s.remainingSeconds + 59) / 60 else s.remainingSeconds)
+
+    private suspend fun savedState(context: Context): TimerState {
+        val snapshot = context.appContainer.timerSnapshots.read() ?: return TimerState()
+        return when (val restored = TimerEngine.restore(snapshot, System.currentTimeMillis())) {
+            is TimerEngine.Restored.Idle    -> restored.state
+            is TimerEngine.Restored.Resume  -> restored.state
+            is TimerEngine.Restored.Expired -> restored.state
+        }
     }
 }
 
@@ -69,8 +84,6 @@ private fun WidgetContent(state: TimerState) {
         state.isLongBreak    -> "🌴 長休憩"
         else                  -> "☕ 休憩中"
     }
-    val minutes = state.remainingSeconds / 60
-    val seconds = state.remainingSeconds % 60
 
     Column(
         modifier = GlanceModifier
@@ -85,7 +98,7 @@ private fun WidgetContent(state: TimerState) {
             style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Medium)
         )
         Text(
-            text = "%02d:%02d".format(minutes, seconds),
+            text = formatClock(state.remainingSeconds),
             style = TextStyle(
                 color = GlanceTheme.colors.primary,
                 fontWeight = FontWeight.Bold,

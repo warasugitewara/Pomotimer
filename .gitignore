@@ -13,3 +13,6 @@ local.properties
 
 # Copilot ローカルメモ（コミット不要）
 .copilot-local.md
+
+# Kotlin コンパイラの作業フォルダ
+.kotlin/
