@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 data class WorkLog(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val timestamp: Long = System.currentTimeMillis(),
-    val sessionType: String,       // "WORK" or "BREAK"
+    val sessionType: String,       // SessionMode.dbValue
     val plannedSeconds: Long,
     val actualSeconds: Long,
     val completed: Boolean,

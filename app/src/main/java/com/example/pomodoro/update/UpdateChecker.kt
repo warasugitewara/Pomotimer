@@ -1,4 +1,4 @@
-package com.example.pomodoro.util
+package com.example.pomodoro.update
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
