@@ -13,7 +13,7 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-@Database(entities = [WorkLog::class], version = 2, exportSchema = false)
+@Database(entities = [WorkLog::class], version = 2, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun workLogDao(): WorkLogDao
 

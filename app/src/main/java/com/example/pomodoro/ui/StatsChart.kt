@@ -12,7 +12,7 @@ import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.columnSeries
+import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.common.ProvideVicoTheme
@@ -37,7 +37,7 @@ fun PomodoroBarChart(stats: List<DailyStat>, modifier: Modifier = Modifier) {
     LaunchedEffect(stats) {
         val labels = stats.map { shortDate(it.date) }
         modelProducer.runTransaction {
-            columnSeries { series(stats.map { it.pomodoros }) }
+            columnModel { series(stats.map { it.pomodoros }) }
             // 横軸ラベルは日別/曜日別・7日/30日でデータ点数が変わるうえログ削除で
             // 疎な日付集計の行数も変わる。remoteな Compose state で渡すとモデル更新
             // （非同期・新旧並行処理されうる）とラベルが食い違いクラッシュしていたため、
