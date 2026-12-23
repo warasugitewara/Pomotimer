@@ -67,6 +67,7 @@ fun PomotimerApp(vm: TimerViewModel = viewModel()) {
     val discordBridgeHttps by vm.discordBridgeHttps.collectAsStateWithLifecycle(false)
     val discordBridgeToken by vm.discordBridgeToken.collectAsStateWithLifecycle("")
     val connectionTestResult by vm.connectionTestResult.collectAsStateWithLifecycle(null)
+    val rpcSendStatus by vm.rpcSendStatus.collectAsStateWithLifecycle(null)
     val autoStartBreak by vm.autoStartBreak.collectAsStateWithLifecycle(false)
     val autoStartWork  by vm.autoStartWork.collectAsStateWithLifecycle(false)
     val taskNames      by vm.taskNames.collectAsStateWithLifecycle(emptyList())
@@ -207,6 +208,7 @@ fun PomotimerApp(vm: TimerViewModel = viewModel()) {
                         discordBridgeHttps      = discordBridgeHttps,
                         discordBridgeToken      = discordBridgeToken,
                         connectionTestResult    = connectionTestResult,
+                        rpcSendStatus           = rpcSendStatus,
                         onDiscordRpcToggle          = vm::setDiscordRpcEnabled,
                         onDiscordBridgeHostChange   = vm::setDiscordBridgeHost,
                         onDiscordBridgePortChange   = vm::setDiscordBridgePort,

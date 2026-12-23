@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/warasugitewara/Pomotimer/releases"><img src="https://img.shields.io/badge/Release-v1.8.1-E53935" alt="Release"/></a>
+  <a href="https://github.com/warasugitewara/Pomotimer/releases"><img src="https://img.shields.io/badge/Release-v1.8.2-E53935" alt="Release"/></a>
   <img src="https://img.shields.io/badge/Kotlin-2.2.0-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin"/>
   <img src="https://img.shields.io/badge/Jetpack%20Compose-BOM%202026.03-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose"/>
   <img src="https://img.shields.io/badge/minSdk-24-3DDC84?logo=android&logoColor=white" alt="minSdk 24"/>
@@ -138,6 +138,7 @@
 
 | バージョン | 主な変更 |
 |-----------|----------|
+| v1.8.2 | **Discord RPC連携を修正**（停止・リセット・連携OFF後も表示が残る問題を修正、ポートの既定値を`13520`に変更、カウントダウン中は画面オフでも表示を維持、長いタスク名の切り詰め、最後の送信結果を設定画面に表示） |
 | v1.8.1 | **作業ログのグラフ切り替え・ログ削除で発生していたクラッシュを再修正**（横軸ラベルをVicoの`ExtraStore`外で保持していたため、グラフのモデル更新（範囲/グルーピング切替、ログ削除による日付集計の増減）と非同期に食い違いクラッシュしていた問題を、ラベルをモデルと同一トランザクションで同期するよう修正） |
 | [v1.8.0](https://github.com/warasugitewara/Pomotimer/releases/tag/v1.8.0) | **タスク別統計を追加**（作業ログ画面に、タスク名ごとの累計ポモドーロ数・作業時間を多い順で表示。ポモ数に比例した横バー付き。既存の作業ログから集計するためデータ移行は不要） |
 | v1.7.2 | **作業ログのグラフで日別/曜日別・7日/30日を切り替えるとアプリがクラッシュする不具合を修正**（Vico の差分アニメーションが旧・新モデルの補間中に落ちていたため、グラフ更新時の差分アニメーションを無効化して常に最終状態へ直接切り替えるよう変更） |

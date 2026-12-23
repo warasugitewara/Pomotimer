@@ -24,11 +24,17 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.pomodoro.data.SettingsRepository
 import com.example.pomodoro.ui.theme.AppTheme
 import com.example.pomodoro.ui.theme.parseHexColor
 import com.example.pomodoro.util.ConnectionTestResult
 import com.example.pomodoro.util.DiscordRpcReporter
+import com.example.pomodoro.util.RpcSendResult
+import com.example.pomodoro.util.RpcSendStatus
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,6 +52,7 @@ fun SettingsScreen(
     discordBridgeHttps: Boolean,
     discordBridgeToken: String,
     connectionTestResult: ConnectionTestResult?,
+    rpcSendStatus: RpcSendStatus?,
     autoStartBreak: Boolean,
     autoStartWork: Boolean,
     onNotifToggle: (Boolean) -> Unit,
@@ -138,6 +145,7 @@ fun SettingsScreen(
                     useHttps = discordBridgeHttps,
                     token = discordBridgeToken,
                     connectionTestResult = connectionTestResult,
+                    rpcSendStatus = rpcSendStatus,
                     onHostChange = onDiscordBridgeHostChange,
                     onPortChange = onDiscordBridgePortChange,
                     onHttpsToggle = onDiscordBridgeHttpsToggle,
@@ -322,6 +330,7 @@ private fun DiscordRpcConfig(
     useHttps: Boolean,
     token: String,
     connectionTestResult: ConnectionTestResult?,
+    rpcSendStatus: RpcSendStatus?,
     onHostChange: (String) -> Unit,
     onPortChange: (String) -> Unit,
     onHttpsToggle: (Boolean) -> Unit,
@@ -352,7 +361,7 @@ private fun DiscordRpcConfig(
                 value = portDraft,
                 onValueChange = { v -> if (v.all { it.isDigit() } && v.length <= 5) { portDraft = v; onPortChange(v) } },
                 label = { Text("ポート") },
-                placeholder = { Text("8765") },
+                placeholder = { Text(if (useHttps) "443" else SettingsRepository.DEFAULT_DISCORD_BRIDGE_PORT) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
@@ -364,7 +373,7 @@ private fun DiscordRpcConfig(
             Text("HTTPS", style = MaterialTheme.typography.bodySmall)
             Switch(checked = useHttps, onCheckedChange = onHttpsToggle)
             Text(
-                text = "自宅LAN/Twingateのみで使うなら通常OFF",
+                text = "自宅LAN / WireGuardのみで使うなら通常OFF",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -412,6 +421,21 @@ private fun DiscordRpcConfig(
                     Text("❌ 到達できません（VPN/IP/ポート/PC側ファイアウォールを確認）", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
                 null -> {}
             }
+        }
+
+        if (rpcSendStatus != null) {
+            val resultText = when (rpcSendStatus.result) {
+                RpcSendResult.SUCCESS         -> "✅ 成功"
+                RpcSendResult.AUTH_FAILED     -> "❌ 認証失敗"
+                RpcSendResult.INVALID_CONTENT -> "❌ 内容エラー"
+                RpcSendResult.UNREACHABLE     -> "❌ 到達できません"
+            }
+            val sentTime = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(rpcSendStatus.atMillis))
+            Text(
+                text = "最終送信: $resultText（$sentTime）",
+                style = MaterialTheme.typography.labelMedium,
+                color = if (rpcSendStatus.result == RpcSendResult.SUCCESS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+            )
         }
     }
 }
